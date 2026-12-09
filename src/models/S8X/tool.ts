@@ -61,3 +61,21 @@ export const AUX_OPTIONS = sopt(['Player', 'UVC', 'Stream', 'NDI'])
 export const STREAM_OPTIONS = [1, 2, 3].map((i) => {
 	return { label: 'Stream ' + i, id: `StreamSettings${i}.StreamingEnable` }
 })
+
+export const OUTPUT_OPTIONS = sopt([
+	'View1',
+	'View2',
+	'View3',
+	'View4',
+	'View5',
+	'View6',
+	'View7',
+	'View8',
+	'PGM',
+	'Clean PGM',
+	'PVW',
+	'Color Bar',
+	'Multi View',
+])
+
+export const LCD_OPTIONS = sopt(['PGM', 'Multi View'])

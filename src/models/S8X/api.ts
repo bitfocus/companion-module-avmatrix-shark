@@ -1,6 +1,6 @@
 import { InstanceStatus } from '@companion-module/base'
 import type ModuleInstance from '../../main.js'
-import type { Audio, Codec, Keyboard, Resp, Token } from './variables.js'
+import type { Audio, Codec, Keyboard, Output, Resp, System, Token } from './variables.js'
 import { type BaseDeviceApi } from '../types.js'
 
 function isError(err: unknown): err is Error {
@@ -12,6 +12,8 @@ export class S8XApi implements BaseDeviceApi {
 	keyboard?: Keyboard
 	audio?: Audio
 	codec?: Codec
+	output?: Output
+	system?: System
 
 	constructor(self: ModuleInstance) {
 		this.instance = self
@@ -65,11 +67,7 @@ export class S8XApi implements BaseDeviceApi {
 
 			this.instance.updateStatus(InstanceStatus.ConnectionFailure, '❌' + errorMessage)
 			this.instance.log('error', errorMessage)
-			// if (this.instance.config.retry) {
-			// this.instance.log('warn', 'Reconnect in 5 seconds')
-			// await new Promise((r) => setTimeout(r, 5000))
-			// void this.connect()
-			// }
+			throw e
 		}
 	}
 
@@ -122,7 +120,7 @@ export class S8XApi implements BaseDeviceApi {
 
 	async sync(): Promise<void> {
 		try {
-			await Promise.all([this.loadKeyboard(), this.loadCodec(), this.loadAudio()])
+			await Promise.all([this.loadSystem(), this.loadKeyboard(), this.loadCodec(), this.loadAudio(), this.loadOutput()])
 			this.instance.checkAllFeedbacks()
 		} catch (e: unknown) {
 			this.instance.log('error', `Sync failed: ${isError(e) ? e.message : String(e)}`)
@@ -184,6 +182,23 @@ export class S8XApi implements BaseDeviceApi {
 	async Audio(data: object): Promise<void> {
 		await this.post('Audio', data)
 		await this.loadAudio()
+	}
+
+	async loadOutput(): Promise<Response> {
+		const res = await this.get('Output')
+		this.output = (await res.json()) as Output
+		return res
+	}
+
+	async Output(data: object): Promise<void> {
+		await this.post('Output', data)
+		await this.loadOutput()
+	}
+
+	async loadSystem(): Promise<Response> {
+		const res = await this.get('System')
+		this.system = (await res.json()) as System
+		return res
 	}
 
 	private abortController?: AbortController

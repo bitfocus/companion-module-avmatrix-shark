@@ -35,12 +35,18 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 			if (!this.model) {
 				throw new Error(`Unsupported model ${config.model}`)
 			}
-
-			this.updateActions() // export actions
-			this.updateFeedbacks() // export feedbacks
-			this.updatePresets() // export Presets
-			this.updateVariableDefinitions() // export variable definitions
-			void this.model.api.connect()
+			this.model.api
+				.connect()
+				.then(() => {
+					console.log('connect success')
+					this.updateActions() // export actions
+					this.updateFeedbacks() // export feedbacks
+					this.updatePresets() // export Presets
+					this.updateVariableDefinitions() // export variable definitions
+				})
+				.catch((e) => {
+					console.log('connect fail: ' + e)
+				})
 		} catch (e: any) {
 			this.log('error', e)
 		}

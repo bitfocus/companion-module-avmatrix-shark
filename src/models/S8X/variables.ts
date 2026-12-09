@@ -39,6 +39,9 @@ export type Codec = {
 	DecodeSettings: {
 		AUXInput: number
 	}
+	RecordSettings: {
+		StartRecording: boolean
+	}
 	StreamSettings1: {
 		StreamingEnable: boolean
 	}
@@ -133,6 +136,36 @@ export type Audio = {
 		Volume: number
 	}
 	SurroundBypass: number
+}
+
+export type Output = {
+	FTB: { FTBButtonEnable: boolean; FTBWithMUTE: boolean; FTBorMUTESpeed: string }
+	Format: {
+		Brightness: number
+		ColorSpace: number
+		Contrast: number
+		FrameRateMode: number
+		PGMFormat: number
+		SDIOUT2: number
+		SDIOUT3: number
+		Saturation: number
+	}
+	Interfaces: {
+		HDMIMV: number
+		HDMIOUT1: number
+		IFSDIOUT2: number
+		IFSDIOUT3: number
+		LCDOutput: number
+		StreamOut: number
+		UVCOut: number
+	}
+}
+
+export type System = {
+	SystemSettings: {
+		NewBoard: boolean
+		NoDisplay: boolean
+	}
 }
 
 export function getVariableDefinitions(_self: ModuleInstance): CompanionVariableDefinitions {

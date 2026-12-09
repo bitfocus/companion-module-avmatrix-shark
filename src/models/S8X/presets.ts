@@ -2,12 +2,17 @@ import type { ModuleSchema } from '../../main.js'
 import type ModuleInstance from '../../main.js'
 import type {
 	CompanionPresetDefinitions,
+	CompanionPresetGroup,
 	CompanionPresetSection,
 	CompanionSimplePresetDefinition,
 	CompanionTextSize,
 } from '@companion-module/base'
 import type { Audio } from './variables.js'
-import { ON_AIR_NAME_OPTIONS, ON_AIR_STATUS_OPTIONS, title } from './tool.js'
+import { LCD_OPTIONS, ON_AIR_NAME_OPTIONS, ON_AIR_STATUS_OPTIONS, OUTPUT_OPTIONS, title } from './tool.js'
+import type { S8XApi } from './api.js'
+import type { ActionsSchema } from './actions.js'
+import type { FeedbacksSchema } from './feedbacks.js'
+import * as ID from './constvar.js'
 
 const SEPARATOR = '\n——\n'
 
@@ -33,7 +38,7 @@ function buildAudioEnable(
 			{
 				up: [
 					{
-						actionId: 'AudioEnable',
+						actionId: ID.AudioEnable,
 						options: {
 							channel: `${key}.${enable}`,
 							enable: true,
@@ -46,7 +51,7 @@ function buildAudioEnable(
 		],
 		feedbacks: [
 			{
-				feedbackId: 'AudioEnable',
+				feedbackId: ID.AudioEnable,
 				options: {
 					channel: `${key}.${enable}`,
 					enable: true,
@@ -79,7 +84,7 @@ function buildAudioVolume(
 			{
 				down: [
 					{
-						actionId: 'AudioAutoVOL',
+						actionId: ID.AudioAutoVOL,
 						options: {
 							channel: eve,
 							press: true,
@@ -90,7 +95,7 @@ function buildAudioVolume(
 				],
 				up: [
 					{
-						actionId: 'AudioAutoVOL',
+						actionId: ID.AudioAutoVOL,
 						options: {
 							channel: eve,
 							press: false,
@@ -105,7 +110,86 @@ function buildAudioVolume(
 	}
 }
 
+function buildOutput(
+	name: string,
+	view: string,
+	viewId: any,
+	actionId: keyof ActionsSchema,
+	feedId: keyof FeedbacksSchema,
+): CompanionSimplePresetDefinition<ModuleSchema> {
+	return {
+		type: 'simple',
+		name: name,
+		style: {
+			text: title(name) + SEPARATOR + view,
+			size: 'auto',
+			color: 0xffffff,
+			bgcolor: 0x000000,
+			show_topbar: false,
+		},
+		steps: [
+			{
+				up: [
+					{
+						actionId: actionId,
+						options: {
+							view: viewId,
+						},
+					},
+				],
+				down: [],
+			},
+		],
+		feedbacks: [
+			{
+				feedbackId: feedId,
+				options: {
+					view: viewId,
+				},
+				style: {
+					bgcolor: 0xff0000,
+				},
+			},
+		],
+	}
+}
 export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSection[], CompanionPresetDefinitions] {
+	const s8xapi = _self.model.api as S8XApi
+	const OutputDefinitions: CompanionPresetGroup[] = []
+	const _genOutputGrp = (name: string): CompanionPresetGroup => {
+		return {
+			id: name,
+			name: name,
+			description: ' ',
+			type: 'simple',
+			presets: OUTPUT_OPTIONS.map((i) => name + i.label),
+		}
+	}
+
+	if (s8xapi.system) {
+		OutputDefinitions.push(_genOutputGrp('HDMI1'))
+		if (s8xapi.system?.SystemSettings.NewBoard && s8xapi.system?.SystemSettings.NoDisplay) {
+			OutputDefinitions.push(_genOutputGrp('HDMI2'))
+			OutputDefinitions.push(_genOutputGrp('SDI3'))
+			OutputDefinitions.push(_genOutputGrp('SDI4'))
+		} else {
+			OutputDefinitions.push(_genOutputGrp('SDI2'))
+			OutputDefinitions.push(_genOutputGrp('SDI3'))
+			if (!s8xapi.system?.SystemSettings.NewBoard) {
+				OutputDefinitions.push(_genOutputGrp('HDMI MV'))
+			}
+			OutputDefinitions.push({
+				id: 'LCD',
+				name: 'LCD',
+				description: ' ',
+				type: 'simple',
+				presets: LCD_OPTIONS.map((i) => 'LCD' + i.label),
+			})
+		}
+		OutputDefinitions.push(_genOutputGrp('Stream'))
+		OutputDefinitions.push(_genOutputGrp('UVC'))
+	}
+
 	const structure: CompanionPresetSection[] = [
 		{
 			id: 'Sync',
@@ -159,12 +243,25 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 					type: 'simple',
 					presets: ['WIPE1', 'WIPE2', 'WIPE3', 'MIX', 'DIP', 'INV'],
 				},
+			],
+		},
+		{
+			id: 'Codec',
+			name: 'Codec',
+			definitions: [
 				{
 					id: 'Streams',
 					name: 'Streams',
 					description: ' ',
 					type: 'simple',
 					presets: ['Stream1', 'Stream2', 'Stream3'],
+				},
+				{
+					id: 'Record',
+					name: 'Record',
+					description: ' ',
+					type: 'simple',
+					presets: ['Record'],
 				},
 			],
 		},
@@ -267,6 +364,11 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 				},
 			],
 		},
+		{
+			id: 'Output',
+			name: 'Output',
+			definitions: OutputDefinitions,
+		},
 	]
 
 	const presets: CompanionPresetDefinitions<ModuleSchema> = {}
@@ -284,7 +386,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 			{
 				up: [
 					{
-						actionId: 'Sync',
+						actionId: ID.Sync,
 						options: {},
 					},
 				],
@@ -293,7 +395,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 		],
 		feedbacks: [],
 	}
-	for (const g of ['PGM', 'PVW']) {
+	for (const g of [ID.PGM, ID.PVW]) {
 		let i = 0
 		for (const k of [1, 2, 3, 4, 5, 6, 7, 8, 'PAT1', 'PAT2']) {
 			presets[g + k] = {
@@ -326,7 +428,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 							num: i,
 						},
 						style: {
-							bgcolor: g == 'PVW' ? 0x00ff00 : 0xff0000,
+							bgcolor: g == ID.PVW ? 0x00ff00 : 0xff0000,
 						},
 					},
 				],
@@ -348,7 +450,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 			{
 				up: [
 					{
-						actionId: 'MUTE',
+						actionId: ID.MUTE,
 						options: {
 							toggle: true,
 							enable: true,
@@ -360,7 +462,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 		],
 		feedbacks: [
 			{
-				feedbackId: 'MUTE',
+				feedbackId: ID.MUTE,
 				options: {
 					enable: true,
 				},
@@ -388,7 +490,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 			{
 				up: [
 					{
-						actionId: 'FTB',
+						actionId: ID.FTB,
 						options: {
 							enable: true,
 							toggle: true,
@@ -400,7 +502,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 		],
 		feedbacks: [
 			{
-				feedbackId: 'FTB',
+				feedbackId: ID.FTB,
 				options: {
 					enable: true,
 				},
@@ -426,7 +528,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 			{
 				up: [
 					{
-						actionId: 'CUT',
+						actionId: ID.CUT,
 						options: {
 							enable: true,
 						},
@@ -451,7 +553,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 			{
 				up: [
 					{
-						actionId: 'AUTO',
+						actionId: ID.AUTO,
 						options: {
 							enable: true,
 						},
@@ -476,7 +578,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 			{
 				up: [
 					{
-						actionId: 'AutoTBar',
+						actionId: ID.AutoTBar,
 						options: {
 							press: false,
 							direct: 'up',
@@ -486,7 +588,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 				],
 				down: [
 					{
-						actionId: 'AutoTBar',
+						actionId: ID.AutoTBar,
 						options: {
 							press: true,
 							direct: 'up',
@@ -512,7 +614,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 			{
 				up: [
 					{
-						actionId: 'AutoTBar',
+						actionId: ID.AutoTBar,
 						options: {
 							press: false,
 							direct: 'down',
@@ -522,7 +624,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 				],
 				down: [
 					{
-						actionId: 'AutoTBar',
+						actionId: ID.AutoTBar,
 						options: {
 							press: true,
 							direct: 'down',
@@ -586,7 +688,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 			{
 				up: [
 					{
-						actionId: 'AUX',
+						actionId: ID.AUX,
 						options: {
 							input: 0,
 						},
@@ -597,7 +699,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 		],
 		feedbacks: [
 			{
-				feedbackId: 'AUX',
+				feedbackId: ID.AUX,
 				options: {
 					input: 0,
 				},
@@ -621,7 +723,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 			{
 				up: [
 					{
-						actionId: 'AUX',
+						actionId: ID.AUX,
 						options: {
 							input: 1,
 						},
@@ -632,7 +734,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 		],
 		feedbacks: [
 			{
-				feedbackId: 'AUX',
+				feedbackId: ID.AUX,
 				options: {
 					input: 1,
 				},
@@ -656,7 +758,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 			{
 				up: [
 					{
-						actionId: 'AUX',
+						actionId: ID.AUX,
 						options: {
 							input: 2,
 						},
@@ -667,7 +769,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 		],
 		feedbacks: [
 			{
-				feedbackId: 'AUX',
+				feedbackId: ID.AUX,
 				options: {
 					input: 2,
 				},
@@ -691,7 +793,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 			{
 				up: [
 					{
-						actionId: 'AUX',
+						actionId: ID.AUX,
 						options: {
 							input: 3,
 						},
@@ -702,7 +804,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 		],
 		feedbacks: [
 			{
-				feedbackId: 'AUX',
+				feedbackId: ID.AUX,
 				options: {
 					input: 3,
 				},
@@ -726,7 +828,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 			{
 				up: [
 					{
-						actionId: 'WIPE1',
+						actionId: ID.WIPE1,
 						options: {
 							enable: true,
 						},
@@ -737,7 +839,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 		],
 		feedbacks: [
 			{
-				feedbackId: 'WIPE1',
+				feedbackId: ID.WIPE1,
 				options: {
 					enable: true,
 				},
@@ -761,7 +863,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 			{
 				up: [
 					{
-						actionId: 'WIPE2',
+						actionId: ID.WIPE2,
 						options: {
 							enable: true,
 						},
@@ -772,7 +874,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 		],
 		feedbacks: [
 			{
-				feedbackId: 'WIPE2',
+				feedbackId: ID.WIPE2,
 				options: {
 					enable: true,
 				},
@@ -796,7 +898,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 			{
 				up: [
 					{
-						actionId: 'WIPE3',
+						actionId: ID.WIPE3,
 						options: {
 							enable: true,
 						},
@@ -807,7 +909,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 		],
 		feedbacks: [
 			{
-				feedbackId: 'WIPE3',
+				feedbackId: ID.WIPE3,
 				options: {
 					enable: true,
 				},
@@ -832,7 +934,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 			{
 				up: [
 					{
-						actionId: 'DIP',
+						actionId: ID.DIP,
 						options: {
 							enable: true,
 						},
@@ -843,7 +945,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 		],
 		feedbacks: [
 			{
-				feedbackId: 'DIP',
+				feedbackId: ID.DIP,
 				options: {
 					enable: true,
 				},
@@ -868,7 +970,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 			{
 				up: [
 					{
-						actionId: 'MIX',
+						actionId: ID.MIX,
 						options: {
 							enable: true,
 						},
@@ -879,7 +981,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 		],
 		feedbacks: [
 			{
-				feedbackId: 'MIX',
+				feedbackId: ID.MIX,
 				options: {
 					enable: true,
 				},
@@ -903,7 +1005,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 			{
 				up: [
 					{
-						actionId: 'INV',
+						actionId: ID.INV,
 						options: {
 							enable: true,
 							toggle: true,
@@ -915,7 +1017,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 		],
 		feedbacks: [
 			{
-				feedbackId: 'INV',
+				feedbackId: ID.INV,
 				options: {
 					enable: true,
 				},
@@ -939,7 +1041,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 			{
 				up: [
 					{
-						actionId: 'AudioALLAFV',
+						actionId: ID.AudioALLAFV,
 						options: {},
 					},
 				],
@@ -947,6 +1049,39 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 			},
 		],
 		feedbacks: [],
+	}
+	presets['Record'] = {
+		type: 'simple',
+		name: 'Record',
+		style: {
+			text: '⭕️\nRecord',
+			size: '18',
+			color: 0xffffff,
+			bgcolor: 0x000000,
+			show_topbar: false,
+		},
+		steps: [
+			{
+				up: [
+					{
+						actionId: ID.StartRecording,
+						options: {},
+					},
+				],
+				down: [],
+			},
+		],
+		feedbacks: [
+			{
+				feedbackId: ID.StartRecording,
+				options: {
+					enable: true,
+				},
+				style: {
+					bgcolor: 0xff0000,
+				},
+			},
+		],
 	}
 	for (const i of ON_AIR_NAME_OPTIONS) {
 		for (const j of ON_AIR_STATUS_OPTIONS) {
@@ -965,7 +1100,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 					{
 						up: [
 							{
-								actionId: 'OnAir',
+								actionId: ID.OnAir,
 								options: {
 									name: i.id,
 									status: j.id,
@@ -977,7 +1112,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 				],
 				feedbacks: [
 					{
-						feedbackId: 'OnAir',
+						feedbackId: ID.OnAir,
 						options: {
 							name: i.id,
 							status: j.id,
@@ -1008,7 +1143,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 				{
 					up: [
 						{
-							actionId: 'AudioAFV',
+							actionId: ID.AudioAFV,
 							options: {
 								channel: `AuView${i}.AFV`,
 								enable: true,
@@ -1021,7 +1156,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 			],
 			feedbacks: [
 				{
-					feedbackId: 'AudioAFV',
+					feedbackId: ID.AudioAFV,
 					options: {
 						channel: `AuView${i}.AFV`,
 						enable: true,
@@ -1069,7 +1204,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 				{
 					up: [
 						{
-							actionId: 'StreamEnable',
+							actionId: ID.StreamEnable,
 							options: {
 								channel: `StreamSettings${i}.StreamingEnable`,
 								enable: true,
@@ -1082,7 +1217,7 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 			],
 			feedbacks: [
 				{
-					feedbackId: 'StreamEnable',
+					feedbackId: ID.StreamEnable,
 					options: {
 						channel: `StreamSettings${i}.StreamingEnable`,
 						enable: true,
@@ -1092,6 +1227,31 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 					},
 				},
 			],
+		}
+	}
+
+	if (s8xapi.system) {
+		for (const v of OUTPUT_OPTIONS) {
+			presets['HDMI1' + v.label] = buildOutput('HDMI1', v.label, v.id, ID.HDMIOUT1, ID.HDMIOUT1)
+			presets['Stream' + v.label] = buildOutput('Stream', v.label, v.id, ID.StreamOut, ID.StreamOut)
+			presets['UVC' + v.label] = buildOutput('UVC', v.label, v.id, ID.UVCOut, ID.UVCOut)
+
+			if (s8xapi.system?.SystemSettings.NewBoard && s8xapi.system?.SystemSettings.NoDisplay) {
+				presets['HDMI2' + v.label] = buildOutput('HDMI2', v.label, v.id, ID.HDMIMV, ID.HDMIMV)
+				presets['SDI3' + v.label] = buildOutput('SDI3', v.label, v.id, ID.SDIOUT2, ID.SDIOUT2)
+				presets['SDI4' + v.label] = buildOutput('SDI4', v.label, v.id, ID.SDIOUT3, ID.SDIOUT3)
+			} else {
+				presets['SDI2' + v.label] = buildOutput('SDI2', v.label, v.id, ID.SDIOUT2, ID.SDIOUT2)
+				presets['SDI3' + v.label] = buildOutput('SDI3', v.label, v.id, ID.SDIOUT3, ID.SDIOUT3)
+				if (!s8xapi.system?.SystemSettings.NewBoard) {
+					presets['HDMI MV' + v.label] = buildOutput('HDMI MV', v.label, v.id, ID.HDMIMV, ID.HDMIMV)
+				}
+			}
+		}
+		for (const v of LCD_OPTIONS) {
+			if (!(s8xapi.system?.SystemSettings.NewBoard && s8xapi.system?.SystemSettings.NoDisplay)) {
+				presets['LCD' + v.label] = buildOutput('LCD', v.label, v.id, ID.LCDOutput, ID.LCDOutput)
+			}
 		}
 	}
 

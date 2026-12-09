@@ -10,104 +10,107 @@ import {
 	SOURCE_OPTIONS,
 	AUX_OPTIONS,
 	STREAM_OPTIONS,
+	OUTPUT_OPTIONS,
+	LCD_OPTIONS,
 } from './tool.js'
 import type { Audio, Codec, Keyboard } from './variables.js'
 import { animate, linear } from 'popmotion'
 import type { FeedbacksSchema } from './feedbacks.js'
 import type { S8XApi } from './api.js'
+import * as ID from './constvar.js'
 
 export type ActionsSchema = {
-	Sync: {
+	[ID.Sync]: {
 		options: Record<string, never>
 	}
-	PVW: {
+	[ID.PVW]: {
 		options: {
 			num: number
 		}
 	}
-	PGM: {
+	[ID.PGM]: {
 		options: {
 			num: number
 		}
 	}
-	MUTE: {
+	[ID.MUTE]: {
 		options: {
 			enable: boolean
 			toggle: boolean
 		}
 	}
-	FTB: {
+	[ID.FTB]: {
 		options: {
 			enable: boolean
 			toggle: boolean
 		}
 	}
-	CUT: {
+	[ID.CUT]: {
 		options: {
 			enable: boolean
 		}
 	}
-	AUTO: {
+	[ID.AUTO]: {
 		options: {
 			enable: boolean
 		}
 	}
-	WIPE1: {
+	[ID.WIPE1]: {
 		options: {
 			enable: boolean
 		}
 	}
-	WIPE2: {
+	[ID.WIPE2]: {
 		options: {
 			enable: boolean
 		}
 	}
-	WIPE3: {
+	[ID.WIPE3]: {
 		options: {
 			enable: boolean
 		}
 	}
-	MIX: {
+	[ID.MIX]: {
 		options: {
 			enable: boolean
 		}
 	}
-	DIP: {
+	[ID.DIP]: {
 		options: {
 			enable: boolean
 		}
 	}
-	INV: {
+	[ID.INV]: {
 		options: {
 			enable: boolean
 			toggle: boolean
 		}
 	}
-	AutoTBar: {
+	[ID.AutoTBar]: {
 		options: {
 			direct: string
 			press: boolean
 			speed: number
 		}
 	}
-	OnAir: {
+	[ID.OnAir]: {
 		options: {
 			status: number
 			name: keyof Keyboard
 		}
 	}
-	AUX: {
+	[ID.AUX]: {
 		options: {
 			input: number
 		}
 	}
-	AudioVOL: {
+	[ID.AudioVOL]: {
 		options: {
 			value: number
 			channel: string
 		}
 	}
-	AudioAutoVOL: {
+	[ID.AudioAutoVOL]: {
 		options: {
 			channel: string
 			direct: string
@@ -115,27 +118,85 @@ export type ActionsSchema = {
 			speed: number
 		}
 	}
-	AudioEnable: {
+	[ID.AudioEnable]: {
 		options: {
 			enable: boolean
 			channel: string
 			toggle: boolean
 		}
 	}
-	AudioAFV: {
+	[ID.AudioAFV]: {
 		options: {
 			enable: boolean
 			channel: string
 			toggle: boolean
 		}
 	}
-	AudioALLAFV: {
+	[ID.AudioALLAFV]: {
 		options: Record<string, never>
+	}
+	[ID.StreamEnable]: {
+		options: {
+			enable: boolean
+			channel: string
+			toggle: boolean
+		}
+	}
+	[ID.StartRecording]: {
+		options: {
+			enable: boolean
+		}
+	}
+	[ID.HDMIOUT1]: {
+		options: {
+			view: number
+		}
+	}
+	[ID.HDMIOUT2]: {
+		options: {
+			view: number
+		}
+	}
+	[ID.HDMIMV]: {
+		options: {
+			view: number
+		}
+	}
+	[ID.SDIOUT2]: {
+		options: {
+			view: number
+		}
+	}
+	[ID.SDIOUT3]: {
+		options: {
+			view: number
+		}
+	}
+	[ID.SDIOUT4]: {
+		options: {
+			view: number
+		}
+	}
+	[ID.StreamOut]: {
+		options: {
+			view: number
+		}
+	}
+	[ID.LCDOutput]: {
+		options: {
+			view: number
+		}
+	}
+	[ID.UVCOut]: {
+		options: {
+			view: number
+		}
 	}
 }
 const wrapBool = <T extends object>(
 	self: ModuleInstance,
-	name: keyof FeedbacksSchema,
+	name: string,
+	feed: keyof FeedbacksSchema,
 	key: keyof T,
 ): CompanionActionDefinition => ({
 	name,
@@ -151,29 +212,33 @@ const wrapBool = <T extends object>(
 		const s8xapi = self.model.api as S8XApi
 
 		await s8xapi.Keyboard({ [key]: event.options.enable })
-		self.checkFeedbacks(name)
+		self.checkFeedbacks(feed)
 	},
 })
 
-const wrapKeyboardBool = (self: ModuleInstance, name: keyof FeedbacksSchema, key: keyof Keyboard) =>
-	wrapBool<Keyboard>(self, name, key)
+const wrapKeyboardBool = (self: ModuleInstance, name: string, feed: keyof FeedbacksSchema, key: keyof Keyboard) =>
+	wrapBool<Keyboard>(self, name, feed, key)
 
-const wrapTransitionBool = (self: ModuleInstance, name: keyof FeedbacksSchema, key: keyof Keyboard['Transitions']) =>
-	wrapBool<Keyboard['Transitions']>(self, name, key)
+const wrapTransitionBool = (
+	self: ModuleInstance,
+	name: string,
+	feed: keyof FeedbacksSchema,
+	key: keyof Keyboard['Transitions'],
+) => wrapBool<Keyboard['Transitions']>(self, name, feed, key)
 
 export function getActionsDefinitions(self: ModuleInstance): CompanionActionDefinitions {
 	const s8xapi = self.model.api as S8XApi
 
-	return {
-		Sync: {
+	const actions: CompanionActionDefinitions = {
+		[ID.Sync]: {
 			name: 'Sync',
 			options: [],
 			callback: async (_event) => {
 				await s8xapi.sync()
 			},
 		},
-		PVW: {
-			name: 'PVW',
+		[ID.PVW]: {
+			name: 'Source: PVW',
 			options: [
 				{
 					id: 'num',
@@ -185,11 +250,11 @@ export function getActionsDefinitions(self: ModuleInstance): CompanionActionDefi
 			],
 			callback: async (event) => {
 				await s8xapi.Keyboard({ PVWSource: event.options.num })
-				self.checkFeedbacks('PVW')
+				self.checkFeedbacks(ID.PVW)
 			},
 		},
-		PGM: {
-			name: 'PGM',
+		[ID.PGM]: {
+			name: 'Source: PGM',
 			options: [
 				{
 					id: 'num',
@@ -201,11 +266,11 @@ export function getActionsDefinitions(self: ModuleInstance): CompanionActionDefi
 			],
 			callback: async (event) => {
 				await s8xapi.Keyboard({ PGMSource: event.options.num })
-				self.checkFeedbacks('PGM')
+				self.checkFeedbacks(ID.PGM)
 			},
 		},
-		MUTE: {
-			name: 'MUTE',
+		[ID.MUTE]: {
+			name: 'Audio: Mute',
 			options: [
 				{
 					id: 'toggle',
@@ -229,11 +294,11 @@ export function getActionsDefinitions(self: ModuleInstance): CompanionActionDefi
 					open = !s8xapi.keyboard!.MUTE
 				}
 				await s8xapi.Keyboard({ MUTE: open })
-				self.checkFeedbacks('MUTE')
+				self.checkFeedbacks(ID.MUTE)
 			},
 		},
-		FTB: {
-			name: 'FTB',
+		[ID.FTB]: {
+			name: 'Switch: FTB',
 			options: [
 				{
 					id: 'toggle',
@@ -257,18 +322,18 @@ export function getActionsDefinitions(self: ModuleInstance): CompanionActionDefi
 					open = !s8xapi.keyboard!.FTB
 				}
 				await s8xapi.Keyboard({ FTB: open })
-				self.checkFeedbacks('FTB')
+				self.checkFeedbacks(ID.FTB)
 			},
 		},
-		CUT: wrapKeyboardBool(self, 'CUT', 'CUT'),
-		AUTO: wrapKeyboardBool(self, 'AUTO', 'AUTO'),
-		WIPE1: wrapTransitionBool(self, 'WIPE1', 'WIPE1'),
-		WIPE2: wrapTransitionBool(self, 'WIPE2', 'WIPE2'),
-		WIPE3: wrapTransitionBool(self, 'WIPE3', 'WIPE3'),
-		DIP: wrapTransitionBool(self, 'DIP', 'DIP'),
-		MIX: wrapTransitionBool(self, 'MIX', 'MIX'),
-		INV: {
-			name: 'INV',
+		[ID.CUT]: wrapKeyboardBool(self, 'Switch: CUT', ID.CUT, 'CUT'),
+		[ID.AUTO]: wrapKeyboardBool(self, 'Switch: AUTO', ID.AUTO, 'AUTO'),
+		[ID.WIPE1]: wrapTransitionBool(self, 'Transition: WIPE1', ID.WIPE1, 'WIPE1'),
+		[ID.WIPE2]: wrapTransitionBool(self, 'Transition: WIPE2', ID.WIPE2, 'WIPE2'),
+		[ID.WIPE3]: wrapTransitionBool(self, 'Transition: WIPE3', ID.WIPE3, 'WIPE3'),
+		[ID.DIP]: wrapTransitionBool(self, 'Transition: DIP', ID.DIP, 'DIP'),
+		[ID.MIX]: wrapTransitionBool(self, 'Transition: MIX', ID.MIX, 'MIX'),
+		[ID.INV]: {
+			name: 'Transition: INV',
 			options: [
 				{
 					id: 'toggle',
@@ -292,11 +357,11 @@ export function getActionsDefinitions(self: ModuleInstance): CompanionActionDefi
 					open = !s8xapi.keyboard!.INV
 				}
 				await s8xapi.Keyboard({ INV: open })
-				self.checkFeedbacks('INV')
+				self.checkFeedbacks(ID.INV)
 			},
 		},
-		AutoTBar: {
-			name: 'AutoTBar',
+		[ID.AutoTBar]: {
+			name: 'Switch: Hold TBar',
 			options: [
 				{
 					id: 'press',
@@ -341,8 +406,8 @@ export function getActionsDefinitions(self: ModuleInstance): CompanionActionDefi
 				}
 			},
 		},
-		OnAir: {
-			name: 'ON AIR',
+		[ID.OnAir]: {
+			name: 'KEY: ON AIR',
 			options: [
 				{
 					id: 'name',
@@ -362,11 +427,11 @@ export function getActionsDefinitions(self: ModuleInstance): CompanionActionDefi
 			callback: async (event) => {
 				const { name, status } = event.options
 				await s8xapi.Keyboard({ [name as string]: status })
-				self.checkFeedbacks('OnAir')
+				self.checkFeedbacks(ID.OnAir)
 			},
 		},
-		AUX: {
-			name: 'AUX',
+		[ID.AUX]: {
+			name: 'Switch: AUX',
 			options: [
 				{
 					id: 'input',
@@ -378,11 +443,11 @@ export function getActionsDefinitions(self: ModuleInstance): CompanionActionDefi
 			],
 			callback: async (event) => {
 				await s8xapi.Codec({ DecodeSettings: { AUXInput: event.options.input } })
-				self.checkFeedbacks('AUX')
+				self.checkFeedbacks(ID.AUX)
 			},
 		},
-		AudioVOL: {
-			name: 'AudioVOL',
+		[ID.AudioVOL]: {
+			name: 'Audio: Volume',
 			options: [
 				{
 					id: 'channel',
@@ -406,8 +471,8 @@ export function getActionsDefinitions(self: ModuleInstance): CompanionActionDefi
 				await s8xapi.Audio({ [channel]: { [key]: event.options.value } })
 			},
 		},
-		AudioAutoVOL: {
-			name: 'AudioAutoVOL',
+		[ID.AudioAutoVOL]: {
+			name: 'Audio: Hold Volume',
 			options: [
 				{
 					id: 'channel',
@@ -464,8 +529,8 @@ export function getActionsDefinitions(self: ModuleInstance): CompanionActionDefi
 				}
 			},
 		},
-		AudioEnable: {
-			name: 'AudioEnable',
+		[ID.AudioEnable]: {
+			name: 'Audio: Enable',
 			options: [
 				{
 					id: 'channel',
@@ -499,11 +564,11 @@ export function getActionsDefinitions(self: ModuleInstance): CompanionActionDefi
 				}
 				await s8xapi.Audio({ [channel]: { [key]: open } })
 				await s8xapi.loadKeyboard()
-				self.checkFeedbacks('AudioEnable', 'MUTE')
+				self.checkFeedbacks(ID.AudioEnable, ID.MUTE)
 			},
 		},
-		AudioAFV: {
-			name: 'AudioAFV',
+		[ID.AudioAFV]: {
+			name: 'Audio: AFV',
 			options: [
 				{
 					id: 'channel',
@@ -536,19 +601,19 @@ export function getActionsDefinitions(self: ModuleInstance): CompanionActionDefi
 					open = !audio?.[channel]?.[key as keyof Audio[typeof channel]]
 				}
 				await s8xapi.Audio({ [channel]: { [key]: open } })
-				self.checkFeedbacks('AudioAFV')
+				self.checkFeedbacks(ID.AudioAFV)
 			},
 		},
-		AudioALLAFV: {
-			name: 'AudioALLAFV',
+		[ID.AudioALLAFV]: {
+			name: 'Audio: All AFV',
 			options: [],
 			callback: async (_event) => {
 				await s8xapi.Audio({ AudioSetting: { ALLAFV: true } })
-				self.checkFeedbacks('AudioAFV')
+				self.checkFeedbacks(ID.AudioAFV)
 			},
 		},
-		StreamEnable: {
-			name: 'StreamEnable',
+		[ID.StreamEnable]: {
+			name: 'Stream: Enable',
 			options: [
 				{
 					id: 'channel',
@@ -581,8 +646,192 @@ export function getActionsDefinitions(self: ModuleInstance): CompanionActionDefi
 					open = !codec?.[channel]?.[key as keyof Codec[typeof channel]]
 				}
 				await s8xapi.Codec({ [channel]: { [key]: open } })
-				self.checkFeedbacks('StreamEnable')
+				self.checkFeedbacks(ID.StreamEnable)
+			},
+		},
+		[ID.StartRecording]: {
+			name: 'Record: Enable',
+			options: [
+				{
+					id: 'enable',
+					type: 'checkbox',
+					label: 'Enable',
+					default: false,
+				},
+			],
+			callback: async (event) => {
+				await s8xapi.Codec({ RecordSettings: { StartRecording: event.options.enable } })
+				self.checkFeedbacks(ID.StartRecording)
+			},
+		},
+		[ID.HDMIOUT1]: {
+			name: 'Output: HDMI1',
+			options: [
+				{
+					id: 'view',
+					type: 'dropdown',
+					label: 'View',
+					default: OUTPUT_OPTIONS[0].id,
+					choices: OUTPUT_OPTIONS,
+				},
+			],
+			callback: async (event) => {
+				await s8xapi.Output({ Interfaces: { HDMIOUT1: event.options.view } })
+				self.checkFeedbacks(ID.HDMIOUT1)
+			},
+		},
+		[ID.StreamOut]: {
+			name: 'Output: Stream',
+			options: [
+				{
+					id: 'view',
+					type: 'dropdown',
+					label: 'View',
+					default: OUTPUT_OPTIONS[0].id,
+					choices: OUTPUT_OPTIONS,
+				},
+			],
+			callback: async (event) => {
+				await s8xapi.Output({ Interfaces: { StreamOut: event.options.view } })
+				self.checkFeedbacks(ID.StreamOut)
+			},
+		},
+		[ID.UVCOut]: {
+			name: 'Output: UVC',
+			options: [
+				{
+					id: 'view',
+					type: 'dropdown',
+					label: 'View',
+					default: OUTPUT_OPTIONS[0].id,
+					choices: OUTPUT_OPTIONS,
+				},
+			],
+			callback: async (event) => {
+				await s8xapi.Output({ Interfaces: { UVCOut: event.options.view } })
+				self.checkFeedbacks(ID.UVCOut)
 			},
 		},
 	}
+	if (s8xapi.system) {
+		if (s8xapi.system?.SystemSettings.NewBoard && s8xapi.system?.SystemSettings.NoDisplay) {
+			actions[ID.HDMIOUT2] = {
+				name: 'Output: HDMI2',
+				options: [
+					{
+						id: 'view',
+						type: 'dropdown',
+						label: 'View',
+						default: OUTPUT_OPTIONS[0].id,
+						choices: OUTPUT_OPTIONS,
+					},
+				],
+				callback: async (event) => {
+					await s8xapi.Output({ Interfaces: { HDMIMV: event.options.view } })
+					self.checkFeedbacks(ID.HDMIOUT2)
+				},
+			}
+			actions[ID.SDIOUT3] = {
+				name: 'Output: SDI3',
+				options: [
+					{
+						id: 'view',
+						type: 'dropdown',
+						label: 'View',
+						default: OUTPUT_OPTIONS[0].id,
+						choices: OUTPUT_OPTIONS,
+					},
+				],
+				callback: async (event) => {
+					await s8xapi.Output({ Interfaces: { IFSDIOUT2: event.options.view } })
+					self.checkFeedbacks(ID.SDIOUT3)
+				},
+			}
+			actions[ID.SDIOUT4] = {
+				name: 'Output: SDI4',
+				options: [
+					{
+						id: 'view',
+						type: 'dropdown',
+						label: 'View',
+						default: OUTPUT_OPTIONS[0].id,
+						choices: OUTPUT_OPTIONS,
+					},
+				],
+				callback: async (event) => {
+					await s8xapi.Output({ Interfaces: { IFSDIOUT3: event.options.view } })
+					self.checkFeedbacks(ID.SDIOUT4)
+				},
+			}
+		} else {
+			actions[ID.SDIOUT2] = {
+				name: 'Output: SDI2',
+				options: [
+					{
+						id: 'view',
+						type: 'dropdown',
+						label: 'View',
+						default: OUTPUT_OPTIONS[0].id,
+						choices: OUTPUT_OPTIONS,
+					},
+				],
+				callback: async (event) => {
+					await s8xapi.Output({ Interfaces: { IFSDIOUT2: event.options.view } })
+					self.checkFeedbacks(ID.SDIOUT2)
+				},
+			}
+			actions[ID.SDIOUT3] = {
+				name: 'Output: SDI3',
+				options: [
+					{
+						id: 'view',
+						type: 'dropdown',
+						label: 'View',
+						default: OUTPUT_OPTIONS[0].id,
+						choices: OUTPUT_OPTIONS,
+					},
+				],
+				callback: async (event) => {
+					await s8xapi.Output({ Interfaces: { IFSDIOUT3: event.options.view } })
+					self.checkFeedbacks(ID.SDIOUT3)
+				},
+			}
+			if (!s8xapi.system?.SystemSettings.NewBoard) {
+				actions[ID.HDMIMV] = {
+					name: 'Output: HDMIMV',
+					options: [
+						{
+							id: 'view',
+							type: 'dropdown',
+							label: 'View',
+							default: OUTPUT_OPTIONS[0].id,
+							choices: OUTPUT_OPTIONS,
+						},
+					],
+					callback: async (event) => {
+						await s8xapi.Output({ Interfaces: { HDMIMV: event.options.view } })
+						self.checkFeedbacks(ID.HDMIMV)
+					},
+				}
+			}
+			actions[ID.LCDOutput] = {
+				name: 'Output: LCD',
+				options: [
+					{
+						id: 'view',
+						type: 'dropdown',
+						label: 'View',
+						default: LCD_OPTIONS[0].id,
+						choices: LCD_OPTIONS,
+					},
+				],
+				callback: async (event) => {
+					await s8xapi.Output({ Interfaces: { LCDOutput: event.options.view } })
+					self.checkFeedbacks(ID.LCDOutput)
+				},
+			}
+		}
+	}
+
+	return actions
 }
