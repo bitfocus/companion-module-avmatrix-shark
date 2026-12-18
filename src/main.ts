@@ -30,7 +30,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 			this.config = config
 			this.secrets = secrets
 			this.updateStatus(InstanceStatus.Disconnected)
-			this.model = Models[config.model](this)
+			this.model = Models['S8X'](this)
 
 			if (!this.model) {
 				throw new Error(`Unsupported model ${config.model}`)

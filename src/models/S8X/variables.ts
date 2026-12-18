@@ -165,6 +165,7 @@ export type System = {
 	SystemSettings: {
 		NewBoard: boolean
 		NoDisplay: boolean
+		S8E: boolean
 	}
 }
 

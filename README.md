@@ -1,5 +1,14 @@
 # companion-module-avmatrix-shark
 
+Supported models:
+
+- PVS0817
+- SHARK S8E
+- SHARK S8X
+- SHARK S8X PLUS
+- 蜂鸟S8X
+- 黑蜂S8X
+
 [![License](https://img.shields.io/github/license/bitfocus/companion-module-avmatrix-shark)](https://github.com/bitfocus/companion-module-avmatrix-shark/blob/main/LICENSE)
 [![Version](https://img.shields.io/github/v/release/bitfocus/companion-module-avmatrix-shark)](https://github.com/bitfocus/companion-module-avmatrix-shark/releases)
 

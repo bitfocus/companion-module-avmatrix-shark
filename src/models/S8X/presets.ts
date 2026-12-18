@@ -166,29 +166,27 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 		}
 	}
 
-	if (s8xapi.system) {
-		OutputDefinitions.push(_genOutputGrp('HDMI1'))
-		if (s8xapi.system?.SystemSettings.NewBoard && s8xapi.system?.SystemSettings.NoDisplay) {
-			OutputDefinitions.push(_genOutputGrp('HDMI2'))
-			OutputDefinitions.push(_genOutputGrp('SDI3'))
-			OutputDefinitions.push(_genOutputGrp('SDI4'))
-		} else {
-			OutputDefinitions.push(_genOutputGrp('SDI2'))
-			OutputDefinitions.push(_genOutputGrp('SDI3'))
-			if (!s8xapi.system?.SystemSettings.NewBoard) {
-				OutputDefinitions.push(_genOutputGrp('HDMI MV'))
-			}
-			OutputDefinitions.push({
-				id: 'LCD',
-				name: 'LCD',
-				description: ' ',
-				type: 'simple',
-				presets: LCD_OPTIONS.map((i) => 'LCD' + i.label),
-			})
+	OutputDefinitions.push(_genOutputGrp('HDMI1'))
+	if (s8xapi.NewBoard && s8xapi.NoDisplay) {
+		OutputDefinitions.push(_genOutputGrp('HDMI2'))
+		OutputDefinitions.push(_genOutputGrp('SDI3'))
+		OutputDefinitions.push(_genOutputGrp('SDI4'))
+	} else {
+		OutputDefinitions.push(_genOutputGrp('SDI2'))
+		OutputDefinitions.push(_genOutputGrp('SDI3'))
+		if (!s8xapi.NewBoard) {
+			OutputDefinitions.push(_genOutputGrp('HDMI MV'))
 		}
-		OutputDefinitions.push(_genOutputGrp('Stream'))
-		OutputDefinitions.push(_genOutputGrp('UVC'))
+		OutputDefinitions.push({
+			id: 'LCD',
+			name: 'LCD',
+			description: ' ',
+			type: 'simple',
+			presets: LCD_OPTIONS.map((i) => 'LCD' + i.label),
+		})
 	}
+	OutputDefinitions.push(_genOutputGrp('Stream'))
+	OutputDefinitions.push(_genOutputGrp('UVC'))
 
 	const structure: CompanionPresetSection[] = [
 		{
@@ -1230,28 +1228,22 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 		}
 	}
 
-	if (s8xapi.system) {
-		for (const v of OUTPUT_OPTIONS) {
-			presets['HDMI1' + v.label] = buildOutput('HDMI1', v.label, v.id, ID.HDMIOUT1, ID.HDMIOUT1)
-			presets['Stream' + v.label] = buildOutput('Stream', v.label, v.id, ID.StreamOut, ID.StreamOut)
-			presets['UVC' + v.label] = buildOutput('UVC', v.label, v.id, ID.UVCOut, ID.UVCOut)
-
-			if (s8xapi.system?.SystemSettings.NewBoard && s8xapi.system?.SystemSettings.NoDisplay) {
-				presets['HDMI2' + v.label] = buildOutput('HDMI2', v.label, v.id, ID.HDMIMV, ID.HDMIMV)
-				presets['SDI3' + v.label] = buildOutput('SDI3', v.label, v.id, ID.SDIOUT2, ID.SDIOUT2)
-				presets['SDI4' + v.label] = buildOutput('SDI4', v.label, v.id, ID.SDIOUT3, ID.SDIOUT3)
-			} else {
-				presets['SDI2' + v.label] = buildOutput('SDI2', v.label, v.id, ID.SDIOUT2, ID.SDIOUT2)
-				presets['SDI3' + v.label] = buildOutput('SDI3', v.label, v.id, ID.SDIOUT3, ID.SDIOUT3)
-				if (!s8xapi.system?.SystemSettings.NewBoard) {
-					presets['HDMI MV' + v.label] = buildOutput('HDMI MV', v.label, v.id, ID.HDMIMV, ID.HDMIMV)
-				}
-			}
+	for (const v of OUTPUT_OPTIONS) {
+		presets['HDMI1' + v.label] = buildOutput('HDMI1', v.label, v.id, ID.HDMIOUT1, ID.HDMIOUT1)
+		presets['Stream' + v.label] = buildOutput('Stream', v.label, v.id, ID.StreamOut, ID.StreamOut)
+		presets['UVC' + v.label] = buildOutput('UVC', v.label, v.id, ID.UVCOut, ID.UVCOut)
+		presets['SDI3' + v.label] = buildOutput('SDI3', v.label, v.id, ID.SDIOUT3, ID.SDIOUT3)
+		presets['SDI4' + v.label] = buildOutput('SDI4', v.label, v.id, ID.SDIOUT4, ID.SDIOUT4)
+		if (s8xapi.NewBoard) {
+			presets['HDMI2' + v.label] = buildOutput('HDMI2', v.label, v.id, ID.HDMIMV, ID.HDMIMV)
 		}
+		if (!s8xapi.NewBoard && !s8xapi.NoDisplay) {
+			presets['HDMI MV' + v.label] = buildOutput('HDMI MV', v.label, v.id, ID.HDMIMV, ID.HDMIMV)
+		}
+	}
+	if (!(s8xapi.NoDisplay && s8xapi.NewBoard)) {
 		for (const v of LCD_OPTIONS) {
-			if (!(s8xapi.system?.SystemSettings.NewBoard && s8xapi.system?.SystemSettings.NoDisplay)) {
-				presets['LCD' + v.label] = buildOutput('LCD', v.label, v.id, ID.LCDOutput, ID.LCDOutput)
-			}
+			presets['LCD' + v.label] = buildOutput('LCD', v.label, v.id, ID.LCDOutput, ID.LCDOutput)
 		}
 	}
 

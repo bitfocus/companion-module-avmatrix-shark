@@ -13,7 +13,9 @@ export class S8XApi implements BaseDeviceApi {
 	audio?: Audio
 	codec?: Codec
 	output?: Output
-	system?: System
+	NewBoard: boolean = false
+	NoDisplay: boolean = false
+	S8E: boolean = false
 
 	constructor(self: ModuleInstance) {
 		this.instance = self
@@ -197,7 +199,10 @@ export class S8XApi implements BaseDeviceApi {
 
 	async loadSystem(): Promise<Response> {
 		const res = await this.get('System')
-		this.system = (await res.json()) as System
+		const system = (await res.json()) as System
+		this.NewBoard = system.SystemSettings.NewBoard
+		this.NoDisplay = system.SystemSettings.NoDisplay
+		this.S8E = system.SystemSettings.S8E
 		return res
 	}
 

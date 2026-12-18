@@ -15,17 +15,17 @@ export type Secrets = {
 
 export function GetConfigFields(): SomeCompanionConfigField[] {
 	return [
-		{
-			type: 'dropdown',
-			id: 'model',
-			label: 'Device',
-			width: 8,
-			choices: Object.keys(Models).map((x) => ({
-				id: x,
-				label: x,
-			})),
-			default: Object.keys(Models)[0],
-		},
+		// {
+		// 	type: 'dropdown',
+		// 	id: 'model',
+		// 	label: 'Device',
+		// 	width: 8,
+		// 	choices: Object.keys(Models).map((x) => ({
+		// 		id: x,
+		// 		label: x,
+		// 	})),
+		// 	default: Object.keys(Models)[0],
+		// },
 		{
 			type: 'textinput',
 			id: 'host',

@@ -162,11 +162,6 @@ export type ActionsSchema = {
 			view: number
 		}
 	}
-	[ID.SDIOUT2]: {
-		options: {
-			view: number
-		}
-	}
 	[ID.SDIOUT3]: {
 		options: {
 			view: number
@@ -680,6 +675,38 @@ export function getActionsDefinitions(self: ModuleInstance): CompanionActionDefi
 				self.checkFeedbacks(ID.HDMIOUT1)
 			},
 		},
+		[ID.SDIOUT3]: {
+			name: 'Output: SDI3',
+			options: [
+				{
+					id: 'view',
+					type: 'dropdown',
+					label: 'View',
+					default: OUTPUT_OPTIONS[0].id,
+					choices: OUTPUT_OPTIONS,
+				},
+			],
+			callback: async (event) => {
+				await s8xapi.Output({ Interfaces: { IFSDIOUT2: event.options.view } })
+				self.checkFeedbacks(ID.SDIOUT3)
+			},
+		},
+		[ID.SDIOUT4]: {
+			name: 'Output: SDI4',
+			options: [
+				{
+					id: 'view',
+					type: 'dropdown',
+					label: 'View',
+					default: OUTPUT_OPTIONS[0].id,
+					choices: OUTPUT_OPTIONS,
+				},
+			],
+			callback: async (event) => {
+				await s8xapi.Output({ Interfaces: { IFSDIOUT3: event.options.view } })
+				self.checkFeedbacks(ID.SDIOUT4)
+			},
+		},
 		[ID.StreamOut]: {
 			name: 'Output: Stream',
 			options: [
@@ -713,123 +740,58 @@ export function getActionsDefinitions(self: ModuleInstance): CompanionActionDefi
 			},
 		},
 	}
-	if (s8xapi.system) {
-		if (s8xapi.system?.SystemSettings.NewBoard && s8xapi.system?.SystemSettings.NoDisplay) {
-			actions[ID.HDMIOUT2] = {
-				name: 'Output: HDMI2',
-				options: [
-					{
-						id: 'view',
-						type: 'dropdown',
-						label: 'View',
-						default: OUTPUT_OPTIONS[0].id,
-						choices: OUTPUT_OPTIONS,
-					},
-				],
-				callback: async (event) => {
-					await s8xapi.Output({ Interfaces: { HDMIMV: event.options.view } })
-					self.checkFeedbacks(ID.HDMIOUT2)
+	if (s8xapi.NewBoard) {
+		actions[ID.HDMIOUT2] = {
+			name: 'Output: HDMI2',
+			options: [
+				{
+					id: 'view',
+					type: 'dropdown',
+					label: 'View',
+					default: OUTPUT_OPTIONS[0].id,
+					choices: OUTPUT_OPTIONS,
 				},
-			}
-			actions[ID.SDIOUT3] = {
-				name: 'Output: SDI3',
-				options: [
-					{
-						id: 'view',
-						type: 'dropdown',
-						label: 'View',
-						default: OUTPUT_OPTIONS[0].id,
-						choices: OUTPUT_OPTIONS,
-					},
-				],
-				callback: async (event) => {
-					await s8xapi.Output({ Interfaces: { IFSDIOUT2: event.options.view } })
-					self.checkFeedbacks(ID.SDIOUT3)
+			],
+			callback: async (event) => {
+				await s8xapi.Output({ Interfaces: { HDMIMV: event.options.view } })
+				self.checkFeedbacks(ID.HDMIOUT2)
+			},
+		}
+	}
+	if (!s8xapi.NewBoard && !s8xapi.NoDisplay) {
+		actions[ID.HDMIMV] = {
+			name: 'Output: HDMIMV',
+			options: [
+				{
+					id: 'view',
+					type: 'dropdown',
+					label: 'View',
+					default: OUTPUT_OPTIONS[0].id,
+					choices: OUTPUT_OPTIONS,
 				},
-			}
-			actions[ID.SDIOUT4] = {
-				name: 'Output: SDI4',
-				options: [
-					{
-						id: 'view',
-						type: 'dropdown',
-						label: 'View',
-						default: OUTPUT_OPTIONS[0].id,
-						choices: OUTPUT_OPTIONS,
-					},
-				],
-				callback: async (event) => {
-					await s8xapi.Output({ Interfaces: { IFSDIOUT3: event.options.view } })
-					self.checkFeedbacks(ID.SDIOUT4)
+			],
+			callback: async (event) => {
+				await s8xapi.Output({ Interfaces: { HDMIMV: event.options.view } })
+				self.checkFeedbacks(ID.HDMIMV)
+			},
+		}
+	}
+	if (!(s8xapi.NoDisplay && s8xapi.NewBoard)) {
+		actions[ID.LCDOutput] = {
+			name: 'Output: LCD',
+			options: [
+				{
+					id: 'view',
+					type: 'dropdown',
+					label: 'View',
+					default: LCD_OPTIONS[0].id,
+					choices: LCD_OPTIONS,
 				},
-			}
-		} else {
-			actions[ID.SDIOUT2] = {
-				name: 'Output: SDI2',
-				options: [
-					{
-						id: 'view',
-						type: 'dropdown',
-						label: 'View',
-						default: OUTPUT_OPTIONS[0].id,
-						choices: OUTPUT_OPTIONS,
-					},
-				],
-				callback: async (event) => {
-					await s8xapi.Output({ Interfaces: { IFSDIOUT2: event.options.view } })
-					self.checkFeedbacks(ID.SDIOUT2)
-				},
-			}
-			actions[ID.SDIOUT3] = {
-				name: 'Output: SDI3',
-				options: [
-					{
-						id: 'view',
-						type: 'dropdown',
-						label: 'View',
-						default: OUTPUT_OPTIONS[0].id,
-						choices: OUTPUT_OPTIONS,
-					},
-				],
-				callback: async (event) => {
-					await s8xapi.Output({ Interfaces: { IFSDIOUT3: event.options.view } })
-					self.checkFeedbacks(ID.SDIOUT3)
-				},
-			}
-			if (!s8xapi.system?.SystemSettings.NewBoard) {
-				actions[ID.HDMIMV] = {
-					name: 'Output: HDMIMV',
-					options: [
-						{
-							id: 'view',
-							type: 'dropdown',
-							label: 'View',
-							default: OUTPUT_OPTIONS[0].id,
-							choices: OUTPUT_OPTIONS,
-						},
-					],
-					callback: async (event) => {
-						await s8xapi.Output({ Interfaces: { HDMIMV: event.options.view } })
-						self.checkFeedbacks(ID.HDMIMV)
-					},
-				}
-			}
-			actions[ID.LCDOutput] = {
-				name: 'Output: LCD',
-				options: [
-					{
-						id: 'view',
-						type: 'dropdown',
-						label: 'View',
-						default: LCD_OPTIONS[0].id,
-						choices: LCD_OPTIONS,
-					},
-				],
-				callback: async (event) => {
-					await s8xapi.Output({ Interfaces: { LCDOutput: event.options.view } })
-					self.checkFeedbacks(ID.LCDOutput)
-				},
-			}
+			],
+			callback: async (event) => {
+				await s8xapi.Output({ Interfaces: { LCDOutput: event.options.view } })
+				self.checkFeedbacks(ID.LCDOutput)
+			},
 		}
 	}
 

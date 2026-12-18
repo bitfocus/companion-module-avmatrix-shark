@@ -145,12 +145,6 @@ export type FeedbacksSchema = {
 			view: number
 		}
 	}
-	[ID.SDIOUT2]: {
-		type: 'boolean'
-		options: {
-			view: number
-		}
-	}
 	[ID.SDIOUT3]: {
 		type: 'boolean'
 		options: {
@@ -427,23 +421,21 @@ export function getFeedbacksDefinitions(self: ModuleInstance): CompanionFeedback
 			},
 		},
 		[ID.HDMIOUT1]: wrapOutput(self, 'Output: HDMI1', 'HDMIOUT1'),
+		[ID.SDIOUT3]: wrapOutput(self, 'Output: SDI3', 'IFSDIOUT2'),
+		[ID.SDIOUT4]: wrapOutput(self, 'Output: SDI4', 'IFSDIOUT3'),
 		[ID.StreamOut]: wrapOutput(self, 'Output: Stream', 'StreamOut'),
 		[ID.UVCOut]: wrapOutput(self, 'Output: UVC', 'UVCOut'),
 	}
 
-	if (s8xapi.system) {
-		if (s8xapi.system?.SystemSettings.NewBoard && s8xapi.system?.SystemSettings.NoDisplay) {
-			feed[ID.HDMIOUT2] = wrapOutput(self, 'Output: HDMI2', 'HDMIMV')
-			feed[ID.SDIOUT3] = wrapOutput(self, 'Output: SDI3', 'IFSDIOUT2')
-			feed[ID.SDIOUT4] = wrapOutput(self, 'Output: SDI4', 'IFSDIOUT3')
-		} else {
-			feed[ID.SDIOUT2] = wrapOutput(self, 'Output: SDI2', 'IFSDIOUT2')
-			feed[ID.SDIOUT3] = wrapOutput(self, 'Output: SDI3', 'IFSDIOUT3')
-			if (!s8xapi.system?.SystemSettings.NewBoard) {
-				feed[ID.HDMIMV] = wrapOutput(self, 'Output: HDMIMV', 'HDMIMV')
-			}
-			feed[ID.LCDOutput] = wrapOutput(self, 'Output: LCD', 'LCDOutput')
-		}
+	if (s8xapi.NewBoard) {
+		feed[ID.HDMIOUT2] = wrapOutput(self, 'Output: HDMI2', 'HDMIMV')
 	}
+	if (!s8xapi.NewBoard && !s8xapi.NoDisplay) {
+		feed[ID.HDMIMV] = wrapOutput(self, 'Output: HDMIMV', 'HDMIMV')
+	}
+	if (!(s8xapi.NoDisplay && s8xapi.NewBoard)) {
+		feed[ID.LCDOutput] = wrapOutput(self, 'Output: LCD', 'LCDOutput')
+	}
+
 	return feed
 }
