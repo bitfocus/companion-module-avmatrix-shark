@@ -113,9 +113,8 @@ function buildAudioVolume(
 function buildOutput(
 	name: string,
 	view: string,
-	viewId: any,
-	actionId: keyof ActionsSchema,
-	feedId: keyof FeedbacksSchema,
+	viewId: string | number,
+	id: keyof ActionsSchema & keyof FeedbacksSchema,
 ): CompanionSimplePresetDefinition<ModuleSchema> {
 	return {
 		type: 'simple',
@@ -131,7 +130,7 @@ function buildOutput(
 			{
 				up: [
 					{
-						actionId: actionId,
+						actionId: id,
 						options: {
 							view: viewId,
 						},
@@ -142,7 +141,7 @@ function buildOutput(
 		],
 		feedbacks: [
 			{
-				feedbackId: feedId,
+				feedbackId: id,
 				options: {
 					view: viewId,
 				},
@@ -155,38 +154,25 @@ function buildOutput(
 }
 export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSection[], CompanionPresetDefinitions] {
 	const s8xapi = _self.model.api as S8XApi
-	const OutputDefinitions: CompanionPresetGroup[] = []
-	const _genOutputGrp = (name: string): CompanionPresetGroup => {
-		return {
-			id: name,
-			name: name,
-			description: ' ',
-			type: 'simple',
-			presets: OUTPUT_OPTIONS.map((i) => name + i.label),
-		}
+	const presets: CompanionPresetDefinitions<ModuleSchema> = {}
+	const outputGroups: CompanionPresetGroup[] = []
+	const addOutput = (name: string, id: keyof ActionsSchema & keyof FeedbacksSchema, choices = OUTPUT_OPTIONS) => {
+		const keys = choices.map((view) => {
+			const key = name + view.label
+			presets[key] = buildOutput(name, view.label, view.id, id)
+			return key
+		})
+		outputGroups.push({ id: name, name, description: ' ', type: 'simple', presets: keys })
 	}
 
-	OutputDefinitions.push(_genOutputGrp('HDMI1'))
-	if (s8xapi.NewBoard && s8xapi.NoDisplay) {
-		OutputDefinitions.push(_genOutputGrp('HDMI2'))
-		OutputDefinitions.push(_genOutputGrp('SDI3'))
-		OutputDefinitions.push(_genOutputGrp('SDI4'))
-	} else {
-		OutputDefinitions.push(_genOutputGrp('SDI2'))
-		OutputDefinitions.push(_genOutputGrp('SDI3'))
-		if (!s8xapi.NewBoard) {
-			OutputDefinitions.push(_genOutputGrp('HDMI MV'))
-		}
-		OutputDefinitions.push({
-			id: 'LCD',
-			name: 'LCD',
-			description: ' ',
-			type: 'simple',
-			presets: LCD_OPTIONS.map((i) => 'LCD' + i.label),
-		})
-	}
-	OutputDefinitions.push(_genOutputGrp('Stream'))
-	OutputDefinitions.push(_genOutputGrp('UVC'))
+	addOutput('HDMI1', ID.HDMIOUT1)
+	if (s8xapi.NewBoard === undefined || s8xapi.NewBoard) addOutput('HDMI2', ID.HDMIOUT2)
+	addOutput('SDI3', ID.SDIOUT3)
+	addOutput('SDI4', ID.SDIOUT4)
+	if (!s8xapi.NewBoard && !s8xapi.NoDisplay) addOutput('HDMI MV', ID.HDMIMV)
+	if (!(s8xapi.NoDisplay && s8xapi.NewBoard)) addOutput('LCD', ID.LCDOutput, LCD_OPTIONS)
+	addOutput('Stream', ID.StreamOut)
+	addOutput('UVC', ID.UVCOut)
 
 	const structure: CompanionPresetSection[] = [
 		{
@@ -365,11 +351,10 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 		{
 			id: 'Output',
 			name: 'Output',
-			definitions: OutputDefinitions,
+			definitions: outputGroups,
 		},
 	]
 
-	const presets: CompanionPresetDefinitions<ModuleSchema> = {}
 	presets['Sync'] = {
 		type: 'simple',
 		name: 'Sync',
@@ -1225,25 +1210,6 @@ export function getPresetsDefinitions(_self: ModuleInstance): [CompanionPresetSe
 					},
 				},
 			],
-		}
-	}
-
-	for (const v of OUTPUT_OPTIONS) {
-		presets['HDMI1' + v.label] = buildOutput('HDMI1', v.label, v.id, ID.HDMIOUT1, ID.HDMIOUT1)
-		presets['Stream' + v.label] = buildOutput('Stream', v.label, v.id, ID.StreamOut, ID.StreamOut)
-		presets['UVC' + v.label] = buildOutput('UVC', v.label, v.id, ID.UVCOut, ID.UVCOut)
-		presets['SDI3' + v.label] = buildOutput('SDI3', v.label, v.id, ID.SDIOUT3, ID.SDIOUT3)
-		presets['SDI4' + v.label] = buildOutput('SDI4', v.label, v.id, ID.SDIOUT4, ID.SDIOUT4)
-		if (s8xapi.NewBoard) {
-			presets['HDMI2' + v.label] = buildOutput('HDMI2', v.label, v.id, ID.HDMIMV, ID.HDMIMV)
-		}
-		if (!s8xapi.NewBoard && !s8xapi.NoDisplay) {
-			presets['HDMI MV' + v.label] = buildOutput('HDMI MV', v.label, v.id, ID.HDMIMV, ID.HDMIMV)
-		}
-	}
-	if (!(s8xapi.NoDisplay && s8xapi.NewBoard)) {
-		for (const v of LCD_OPTIONS) {
-			presets['LCD' + v.label] = buildOutput('LCD', v.label, v.id, ID.LCDOutput, ID.LCDOutput)
 		}
 	}
 

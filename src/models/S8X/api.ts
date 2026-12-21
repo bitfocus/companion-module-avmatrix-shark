@@ -13,9 +13,14 @@ export class S8XApi implements BaseDeviceApi {
 	audio?: Audio
 	codec?: Codec
 	output?: Output
-	NewBoard: boolean = false
+	// Until System is available, register outputs for both board variants.
+	NewBoard?: boolean
 	NoDisplay: boolean = false
 	S8E: boolean = false
+
+	private session = new AbortController()
+	private abortController?: AbortController
+	private sseRetryTimer?: NodeJS.Timeout
 
 	constructor(self: ModuleInstance) {
 		this.instance = self
@@ -27,6 +32,7 @@ export class S8XApi implements BaseDeviceApi {
 
 	async get(module: string): Promise<Response> {
 		const res = await fetch(this.url() + `/board/${module}`, {
+			signal: this.session.signal,
 			headers: {
 				Authorization: `Bearer ${this.token}`,
 				'Content-Type': 'application/json',
@@ -42,6 +48,7 @@ export class S8XApi implements BaseDeviceApi {
 
 	async post(module: string, data: object): Promise<Response> {
 		const res = await fetch(this.url() + `/board/${module}`, {
+			signal: this.session.signal,
 			headers: {
 				Authorization: `Bearer ${this.token}`,
 				'Content-Type': 'application/json',
@@ -58,30 +65,42 @@ export class S8XApi implements BaseDeviceApi {
 	}
 
 	async connect(): Promise<void> {
-		this.abortController?.abort()
+		this.stopSSE()
+		this.session.abort()
+		const session = new AbortController()
+		this.session = session
 		try {
 			this.instance.updateStatus(InstanceStatus.Connecting, '⏳')
 			await this.login()
-			await this.sync()
+			await this.sync(true)
+			session.signal.throwIfAborted()
 			void this.connectSSE()
 		} catch (e: unknown) {
+			if (session.signal.aborted) throw e
+			session.abort()
 			const errorMessage = isError(e) ? e.message : String(e)
-
 			this.instance.updateStatus(InstanceStatus.ConnectionFailure, '❌' + errorMessage)
-			this.instance.log('error', errorMessage)
+			await this.logout()
 			throw e
 		}
 	}
 
-	async disconnect(): Promise<void> {
-		void this.logout()
+	private stopSSE(): void {
+		clearTimeout(this.sseRetryTimer)
+		this.sseRetryTimer = undefined
 		this.abortController?.abort()
 		this.abortController = undefined
 	}
 
+	async disconnect(): Promise<void> {
+		this.stopSSE()
+		this.session.abort()
+		await this.logout()
+	}
+
 	async login(): Promise<void> {
-		//
 		const res = await fetch(this.url() + `/user/login`, {
+			signal: this.session.signal,
 			headers: {
 				'Content-Type': 'application/json',
 			},
@@ -95,6 +114,7 @@ export class S8XApi implements BaseDeviceApi {
 		if (data.code != 200) {
 			throw new Error(data.message || 'Login failed')
 		}
+		this.session.signal.throwIfAborted()
 		const token = data.data as Token
 		this.token = token.token
 	}
@@ -103,6 +123,7 @@ export class S8XApi implements BaseDeviceApi {
 		if (!this.token) return
 		try {
 			const res = await fetch(this.url() + `/user/logout`, {
+				signal: AbortSignal.timeout(5000),
 				headers: {
 					Authorization: `Bearer ${this.token}`,
 					'Content-Type': 'application/json',
@@ -120,11 +141,13 @@ export class S8XApi implements BaseDeviceApi {
 		}
 	}
 
-	async sync(): Promise<void> {
+	async sync(initial = false): Promise<void> {
 		try {
 			await Promise.all([this.loadSystem(), this.loadKeyboard(), this.loadCodec(), this.loadAudio(), this.loadOutput()])
 			this.instance.checkAllFeedbacks()
 		} catch (e: unknown) {
+			if (initial) throw e
+			if (this.session.signal.aborted) return
 			this.instance.log('error', `Sync failed: ${isError(e) ? e.message : String(e)}`)
 		}
 	}
@@ -200,26 +223,30 @@ export class S8XApi implements BaseDeviceApi {
 	async loadSystem(): Promise<Response> {
 		const res = await this.get('System')
 		const system = (await res.json()) as System
-		this.NewBoard = system.SystemSettings.NewBoard
-		this.NoDisplay = system.SystemSettings.NoDisplay
-		this.S8E = system.SystemSettings.S8E
+		this.session.signal.throwIfAborted()
+		const { NewBoard, NoDisplay, S8E } = system.SystemSettings
+		const changed = this.NewBoard !== NewBoard || this.NoDisplay !== NoDisplay || this.S8E !== S8E
+		this.NewBoard = NewBoard
+		this.NoDisplay = NoDisplay
+		this.S8E = S8E
+		if (changed) this.instance.updateDefinitions()
 		return res
 	}
-
-	private abortController?: AbortController
 
 	async connectSSE(): Promise<void> {
 		this.instance.log('info', 'Connecting SSE...')
 
-		this.abortController = new AbortController()
+		const controller = new AbortController()
+		this.abortController = controller
 		try {
 			const response = await fetch(this.url() + `/watch/${this.token}/notify`, {
 				headers: {
 					Accept: 'text/event-stream',
 				},
-				signal: this.abortController.signal,
+				signal: controller.signal,
 			})
 
+			controller.signal.throwIfAborted()
 			if (!response.ok) {
 				throw new Error(`HTTP ${response.status}`)
 			}
@@ -249,25 +276,22 @@ export class S8XApi implements BaseDeviceApi {
 				}
 			}
 		} catch (err: unknown) {
-			if (err instanceof Error && err.name === 'AbortError') {
+			if (controller.signal.aborted) {
 				this.instance.log('debug', 'SSE aborted')
 				return
 			}
 
+			this.abortController = undefined
+			controller.abort()
 			const errorMessage = isError(err) ? err.message : String(err)
 			this.instance.log('error', `SSE Error: ${errorMessage}`)
 			this.instance.updateStatus(InstanceStatus.ConnectionFailure, '❌ SSE Lost')
 
 			this.instance.log('warn', 'Reconnecting SSE in 5 seconds...')
-			setTimeout(() => {
-				if (!this.abortController) {
-					void this.connectSSE()
-				}
+			this.sseRetryTimer = setTimeout(() => {
+				this.sseRetryTimer = undefined
+				void this.connectSSE()
 			}, 5000)
-		} finally {
-			if (this.abortController?.signal.aborted) {
-				this.abortController = undefined
-			}
 		}
 	}
 }

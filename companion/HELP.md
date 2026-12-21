@@ -1,38 +1,30 @@
-# avmatrix-shark
+# AVMATRIX Shark
 
-Available commands in this module
+## Configuration
 
-- PVW
-- PGM
-- TBar
-- Audio
-- Key OnAir
+Add an AVMATRIX Shark connection in Companion and enter the settings for the switcher's web interface.
 
-## Getting Started / Configuration
+- **Target IP** is the switcher's IP address. The default is `192.168.1.100`.
+- **Target Port** is the HTTP port. The default is `80`.
+- **Username** defaults to `admin`.
+- **Password** is the password you use to sign in to the web interface.
 
-To set up the module, navigate to the Companion configuration page and add the instance. You will need to configure the following settings to establish a connection with your device:
+Save the connection. Companion reads the switcher's system settings and updates the available outputs automatically.
 
-- **Device**: Select your specific device model from the dropdown menu.
-- **Target IP**: Enter the IP address of the device you wish to control (e.g., `192.168.1.100`).
-- **Target Port**: Enter the port number used for communication. The default port is `80`.
-- **Username**: Enter the username for device authentication. The default is usually `admin`.
-- **Password**: Enter the password for the device. This field is secured and will not be visible once saved.
-  - _Note: The password is the same as the one used to log in to the device's Web interface._
+## Actions
 
-Once configured, the module will attempt to connect to the device using the provided credentials.
+- **Sync** refreshes the device state, feedbacks and variables.
+- **Source** selects the preview (PVW) or program (PGM) source.
+- **Switch** controls CUT, AUTO, fade to black (FTB), the T-bar and the AUX input.
+- **Transition** selects WIPE1, WIPE2, WIPE3, MIX or DIP and controls inversion (INV).
+- **KEY** sets the on-air state of KEY1, KEY2, KEY3, DSK or LOGO.
+- **Audio** controls mute, channel enable, volume and audio follow video (AFV). Use Hold Volume for continuous adjustment or All AFV to enable AFV on all inputs.
+- **Stream** starts, stops or toggles streaming on channels 1?3.
+- **Record** starts recording when **Enable** is checked and stops recording when it is unchecked.
+- **Output** routes a view to HDMI1, SDI3, SDI4, Stream or UVC. Depending on the hardware, HDMI2, HDMIMV and LCD may also be available. The LCD offers PGM and Multi View.
 
 ## Troubleshooting
 
-If you are experiencing connection issues, please check the following common causes:
-
-- **Connection Failure / Timeout**:
-  - Verify that the **Target IP** and **Target Port** are correct.
-  - Ensure the device is powered on and connected to the same network as the Companion computer.
-  - Check if any firewall or antivirus software is blocking the connection.
-
-- **Authentication Failed (401 Error)**:
-  - Double-check the **Username** and **Password** in the instance settings.
-  - If you recently changed the device's password, make sure to update it here and save the configuration.
-
-- **Variables Not Updating**:
-  - If the connection status shows as OK but variables are not updating, try disabling and re-enabling the instance to force a reconnection.
+- **Connection failure** ? Check the IP address and port. Confirm that you can open the web interface from the Companion computer. The module retries a failed connection after five seconds.
+- **Authentication failure** ? Verify the username and password in the web interface, then update and save the connection settings.
+- **Stale feedbacks or variables** ? Run the **Sync** action. If the event stream disconnects, the module retries after five seconds. Check the Companion log for connection errors.

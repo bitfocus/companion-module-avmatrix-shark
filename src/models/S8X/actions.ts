@@ -740,7 +740,7 @@ export function getActionsDefinitions(self: ModuleInstance): CompanionActionDefi
 			},
 		},
 	}
-	if (s8xapi.NewBoard) {
+	if (s8xapi.NewBoard === undefined || s8xapi.NewBoard) {
 		actions[ID.HDMIOUT2] = {
 			name: 'Output: HDMI2',
 			options: [

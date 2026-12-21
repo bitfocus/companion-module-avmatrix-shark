@@ -1,8 +1,6 @@
 import { Regex, type SomeCompanionConfigField } from '@companion-module/base'
-import { Models } from './models/index.js'
 
 export type ModuleConfig = {
-	model: keyof typeof Models
 	host: string
 	port: number
 	username: string
@@ -15,17 +13,6 @@ export type Secrets = {
 
 export function GetConfigFields(): SomeCompanionConfigField[] {
 	return [
-		// {
-		// 	type: 'dropdown',
-		// 	id: 'model',
-		// 	label: 'Device',
-		// 	width: 8,
-		// 	choices: Object.keys(Models).map((x) => ({
-		// 		id: x,
-		// 		label: x,
-		// 	})),
-		// 	default: Object.keys(Models)[0],
-		// },
 		{
 			type: 'textinput',
 			id: 'host',

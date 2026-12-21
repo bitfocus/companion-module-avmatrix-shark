@@ -18,6 +18,8 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	config!: ModuleConfig // Setup in init()
 	secrets!: Secrets // Setup in init()
 	model!: DeviceModel
+	private reconnectTimer?: NodeJS.Timeout
+	private connectionId = 0
 	tbarAni: any
 	volAni: any
 
@@ -26,40 +28,53 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	}
 
 	async init(config: ModuleConfig, _isFirstInit: boolean, secrets: Secrets): Promise<void> {
-		try {
-			this.config = config
-			this.secrets = secrets
-			this.updateStatus(InstanceStatus.Disconnected)
-			this.model = Models['S8X'](this)
+		this.config = config
+		this.secrets = secrets
+		this.updateStatus(InstanceStatus.Disconnected)
+		this.model = Models.S8X(this)
+		this.updateDefinitions()
+		void this.connect(this.connectionId)
+	}
 
-			if (!this.model) {
-				throw new Error(`Unsupported model ${config.model}`)
-			}
-			this.model.api
-				.connect()
-				.then(() => {
-					console.log('connect success')
-					this.updateActions() // export actions
-					this.updateFeedbacks() // export feedbacks
-					this.updatePresets() // export Presets
-					this.updateVariableDefinitions() // export variable definitions
-				})
-				.catch((e) => {
-					console.log('connect fail: ' + e)
-				})
-		} catch (e: any) {
-			this.log('error', e)
+	updateDefinitions(): void {
+		this.updateActions()
+		this.updateFeedbacks()
+		this.updatePresets()
+		this.updateVariableDefinitions()
+	}
+
+	private async connect(connectionId: number): Promise<void> {
+		try {
+			await this.model.api.connect()
+			if (connectionId === this.connectionId) this.log('debug', 'Connected')
+		} catch (error) {
+			if (connectionId !== this.connectionId) return
+			this.log('error', `Connection failed: ${String(error)}. Retrying in 5 seconds.`)
+			this.reconnectTimer = setTimeout(() => {
+				this.reconnectTimer = undefined
+				void this.connect(connectionId)
+			}, 5000)
 		}
 	}
-	// When module gets deleted
+
+	private async disconnect(): Promise<number> {
+		const connectionId = ++this.connectionId
+		clearTimeout(this.reconnectTimer)
+		this.reconnectTimer = undefined
+		await this.model?.api.disconnect()
+		return connectionId
+	}
+
 	async destroy(): Promise<void> {
 		this.log('debug', 'destroy')
+		await this.disconnect()
 		this.updateStatus(InstanceStatus.Disconnected)
-		void this.model.api.disconnect()
 	}
 
 	async configUpdated(config: ModuleConfig, secrets: Secrets): Promise<void> {
-		await this.init(config, false, secrets)
+		const connectionId = await this.disconnect()
+		// Another config update or destroy may have started while logout was pending.
+		if (connectionId === this.connectionId) await this.init(config, false, secrets)
 	}
 
 	// Return config fields for web config

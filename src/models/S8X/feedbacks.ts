@@ -4,6 +4,7 @@ import {
 	AUDIO_AFV_OPTIONS,
 	AUDIO_ENABLE_OPTIONS,
 	AUX_OPTIONS,
+	LCD_OPTIONS,
 	ON_AIR_NAME_OPTIONS,
 	ON_AIR_STATUS_OPTIONS,
 	OUTPUT_OPTIONS,
@@ -240,8 +241,7 @@ const wrapTransitionBool = (
 		callback: (feedback) => {
 			const s8xapi = self.model.api as S8XApi
 
-			const tra = s8xapi.keyboard!
-			return tra['Transitions']?.[key] == feedback.options.enable
+			return s8xapi.keyboard?.Transitions?.[key] == feedback.options.enable
 		},
 	}
 }
@@ -250,6 +250,7 @@ const wrapOutput = (
 	self: ModuleInstance,
 	name: string,
 	key: keyof Output['Interfaces'],
+	choices = OUTPUT_OPTIONS,
 ): CompanionFeedbackDefinition => {
 	return {
 		name,
@@ -262,14 +263,13 @@ const wrapOutput = (
 				id: 'view',
 				type: 'dropdown',
 				label: 'View',
-				default: OUTPUT_OPTIONS[0].id,
-				choices: OUTPUT_OPTIONS,
+				default: choices[0].id,
+				choices,
 			},
 		],
 		callback: (feedback) => {
 			const s8xapi = self.model.api as S8XApi
-			const tra = s8xapi.output!
-			return tra['Interfaces']?.[key] == feedback.options.view
+			return s8xapi.output?.Interfaces?.[key] == feedback.options.view
 		},
 	}
 }
@@ -427,14 +427,14 @@ export function getFeedbacksDefinitions(self: ModuleInstance): CompanionFeedback
 		[ID.UVCOut]: wrapOutput(self, 'Output: UVC', 'UVCOut'),
 	}
 
-	if (s8xapi.NewBoard) {
+	if (s8xapi.NewBoard === undefined || s8xapi.NewBoard) {
 		feed[ID.HDMIOUT2] = wrapOutput(self, 'Output: HDMI2', 'HDMIMV')
 	}
 	if (!s8xapi.NewBoard && !s8xapi.NoDisplay) {
 		feed[ID.HDMIMV] = wrapOutput(self, 'Output: HDMIMV', 'HDMIMV')
 	}
 	if (!(s8xapi.NoDisplay && s8xapi.NewBoard)) {
-		feed[ID.LCDOutput] = wrapOutput(self, 'Output: LCD', 'LCDOutput')
+		feed[ID.LCDOutput] = wrapOutput(self, 'Output: LCD', 'LCDOutput', LCD_OPTIONS)
 	}
 
 	return feed
